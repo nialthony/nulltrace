@@ -23,7 +23,17 @@ export async function startAgent() {
   if (ready) return;
   // Measure the direct IP BEFORE arming the guard, for the report.
   try { directIp = (await (await fetch('https://api.ipify.org?format=json')).json()).ip; } catch {}
-  await setupMixTunnel();
+  // Gateway selection can fail transiently; retry with fresh selection.
+  let lastErr;
+  for (let attempt = 1; attempt <= 5; attempt++) {
+    try { await setupMixTunnel(); lastErr = null; break; }
+    catch (e) {
+      lastErr = e;
+      console.log(`Tunnel attempt ${attempt} failed: ${e.message}. Retrying...`);
+      await new Promise(r => setTimeout(r, 3000 * attempt));
+    }
+  }
+  if (lastErr) throw lastErr;
   armGuard();
   mixnetIp = await timed('ip-echo', 'api.ipify.org', async () =>
     (await (await mixFetch('https://api.ipify.org?format=json')).json()).ip);
