@@ -1,11 +1,14 @@
 // NULLTRACE Telegram bot. Telegram itself is the chat surface; every
 // request the agent makes on your behalf leaves through the Nym mixnet.
 import { Bot } from 'grammy';
+import { mixFetch } from '@nymproject/mix-fetch';
 import { startAgent, balanceOf, blockNumber, bnbPrice, report, status } from './agent.mjs';
 
 const token = process.env.TELEGRAM_BOT_TOKEN;
 if (!token) { console.error('Set TELEGRAM_BOT_TOKEN in .env'); process.exit(1); }
-const bot = new Bot(token);
+// Telegram polling itself goes through the mixnet too, so the guard
+// stays fail-closed with zero clearnet exceptions.
+const bot = new Bot(token, { client: { fetch: mixFetch } });
 
 bot.command('start', ctx => ctx.reply(
   'NULLTRACE. Your agent. No trace.\n\n' +
