@@ -34,4 +34,8 @@ bot.command('report', ctx => ctx.reply(report()));
 console.log('Starting mixnet tunnel (about 40s)...');
 await startAgent();
 console.log('Tunnel up. Guard armed. Bot starting.');
-bot.start();
+bot.catch(err => console.error('Bot error:', err.message));
+bot.start({
+  timeout: 10,
+  onStart: me => console.log(`Bot @${me.username} polling via mixnet.`),
+});
