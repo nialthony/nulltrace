@@ -2,7 +2,7 @@
 // request the agent makes on your behalf leaves through the Nym mixnet.
 import { Bot } from 'grammy';
 import { mixFetch } from '@nymproject/mix-fetch';
-import { startAgent, balanceOf, blockNumber, bnbPrice, report, status } from './agent.mjs';
+import { startAgent, balanceOf, blockNumber, bnbPrice, report, status, agentWallet, testnetBalance, sendTestnet } from './agent.mjs';
 
 const token = process.env.TELEGRAM_BOT_TOKEN;
 if (!token) { console.error('Set TELEGRAM_BOT_TOKEN in .env'); process.exit(1); }
@@ -21,7 +21,9 @@ bot.command('start', ctx => ctx.reply(
   '/price — BNB price via mixnet\n' +
   '/block — latest BSC block via mixnet\n' +
   '/status — tunnel and guard status\n' +
-  '/report — routing report, generated from my own flow log'));
+  '/report — routing report, generated from my own flow log\n' +
+  '/wallet — agent testnet wallet and balance\n' +
+  '/send <address> <amount> — send tBNB, broadcast via mixnet'));
 bot.command('balance', async ctx => {
   const address = ctx.match.trim();
   if (!/^0x[0-9a-fA-F]{40}$/.test(address)) return ctx.reply('Usage: /balance 0x...');
@@ -35,6 +37,18 @@ bot.command('status', ctx => {
   ctx.reply(`Tunnel: ${s.ready ? 'up' : 'down'}\nDirect IP: ${s.directIp}\nMixnet exit IP: ${s.mixnetIp}\nFlows routed: ${s.flows}\nDirect connections refused: ${s.blocked}`);
 });
 bot.command('report', ctx => ctx.reply(report()));
+bot.command('wallet', async ctx => {
+  const account = agentWallet();
+  if (!account) return ctx.reply('Agent wallet not configured. Set AGENT_PRIVATE_KEY.');
+  ctx.reply(`Agent wallet: ${account.address}\nTestnet balance: ${await testnetBalance()} tBNB\nFetched via Nym mixnet.`);
+});
+bot.command('send', async ctx => {
+  const [to, amount] = ctx.match.trim().split(/\s+/);
+  if (!/^0x[0-9a-fA-F]{40}$/.test(to || '') || !amount) return ctx.reply('Usage: /send 0x... 0.001');
+  await ctx.reply('Signing locally, broadcasting through the mixnet...');
+  const hash = await sendTestnet(to, amount);
+  ctx.reply(`Sent ${amount} tBNB\nTx: ${hash}\nhttps://testnet.bscscan.com/tx/${hash}\nBroadcast via Nym mixnet. The RPC never saw my IP.`);
+});
 
 console.log('Starting mixnet tunnel (about 40s)...');
 await startAgent();

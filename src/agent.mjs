@@ -82,3 +82,35 @@ export function report() {
   return routingReport({ flows, directIp, mixnetIp, blocked: guardLog() });
 }
 export function status() { return { ready, directIp, mixnetIp, flows: flows.length, blocked: guardLog().length }; }
+
+// Testnet send: signed locally, broadcast through the mixnet. The RPC
+// never sees the agent's IP, only the mixnet exit.
+import { privateKeyToAccount } from 'viem/accounts';
+import { parseEther } from 'viem';
+
+export function agentWallet() {
+  const pk = process.env.AGENT_PRIVATE_KEY;
+  if (!pk) return null;
+  return privateKeyToAccount(pk.startsWith('0x') ? pk : `0x${pk}`);
+}
+export async function testnetBalance() {
+  const account = agentWallet();
+  if (!account) throw new Error('AGENT_PRIVATE_KEY not set');
+  return timed('testnet-balance', 'data-seed-prebsc-1-s1.bnbchain.org', async () =>
+    formatEther(BigInt(await rpcTestnet('eth_getBalance', [account.address, 'latest']))));
+}
+export async function sendTestnet(to, amountBnb) {
+  const account = agentWallet();
+  if (!account) throw new Error('AGENT_PRIVATE_KEY not set');
+  return timed('testnet-send', 'data-seed-prebsc-1-s1.bnbchain.org', async () => {
+    const [nonce, gasPrice] = await Promise.all([
+      rpcTestnet('eth_getTransactionCount', [account.address, 'pending']),
+      rpcTestnet('eth_gasPrice'),
+    ]);
+    const signed = await account.signTransaction({
+      chainId: 97, to, value: parseEther(amountBnb),
+      nonce: parseInt(nonce, 16), gasPrice: BigInt(gasPrice), gas: 21000n,
+    });
+    return rpcTestnet('eth_sendRawTransaction', [signed]);
+  });
+}
