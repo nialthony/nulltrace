@@ -52,7 +52,9 @@ const rpcFetch = async (input, init = {}) => {
     const req = input;
     return mixFetch(req.url, { method: req.method, headers: Object.fromEntries(req.headers), body: await req.text() });
   }
-  return mixFetch(input, init);
+  const { signal, ...rest } = init;
+  console.log('RPC via mixnet:', String(input));
+  return mixFetch(input, rest);
 };
 const client = (chain, rpc) => createPublicClient({
   chain, transport: http(rpc, { fetchFn: rpcFetch, timeout: 60_000 }),
