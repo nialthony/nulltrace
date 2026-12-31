@@ -46,8 +46,16 @@ export async function startAgent() {
   ready = true;
 }
 
+// viem may hand fetchFn a Request object; normalize to (url, init).
+const rpcFetch = async (input, init = {}) => {
+  if (typeof input !== 'string' && !(input instanceof URL)) {
+    const req = input;
+    return mixFetch(req.url, { method: req.method, headers: Object.fromEntries(req.headers), body: await req.text() });
+  }
+  return mixFetch(input, init);
+};
 const client = (chain, rpc) => createPublicClient({
-  chain, transport: http(rpc, { fetchFn: mixFetch, timeout: 60_000 }),
+  chain, transport: http(rpc, { fetchFn: rpcFetch, timeout: 60_000 }),
 });
 export const bscClient = () => client(bsc, 'https://bsc-dataseed.bnbchain.org');
 export const testnetClient = () => client(bscTestnet, 'https://data-seed-prebsc-1-s1.bnbchain.org:8545');
