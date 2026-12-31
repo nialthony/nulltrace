@@ -108,7 +108,7 @@ export async function sendTestnet(to, amountBnb) {
       rpcTestnet('eth_gasPrice'),
     ]);
     const signed = await account.signTransaction({
-      chainId: 97, to, value: parseEther(amountBnb),
+      chainId: 97, type: 'legacy', to, value: parseEther(amountBnb),
       nonce: parseInt(nonce, 16), gasPrice: BigInt(gasPrice), gas: 21000n,
     });
     return rpcTestnet('eth_sendRawTransaction', [signed]);
