@@ -17,15 +17,22 @@ Built for the BNB Chain Privacy Hackathon, Nym Network track.
 - Exit IP via mixnet differs from direct IP
 - BSC `eth_blockNumber` answered through the mixnet in ~5.7 s
 
-## Run the probe
+## Run
 ```bash
 npm install
-node src/probe.mjs
+node src/probe.mjs        # tunnel + exit IP + BSC RPC proof
+cp .env.example .env      # add TELEGRAM_BOT_TOKEN from @BotFather
+node --env-file=.env src/bot.mjs
 ```
+
+Bot commands: `/balance <address>`, `/price`, `/block`, `/status`,
+`/report` (routing report generated from the agent's own flow log).
 
 ## How it works
 - `src/probe.mjs` — tunnel, exit-IP echo, BSC RPC through the mixnet
 - `src/guard.mjs` — fail-closed guard: direct DNS/TCP refused after arming
 - `src/report.mjs` — four-section routing report from the flow log
+- `src/agent.mjs` — agent core: tunnel, guard, flow log, viem over mixFetch
+- `src/bot.mjs` — Telegram bot (grammY)
 
 MIT

@@ -1,0 +1,34 @@
+// NULLTRACE Telegram bot. Telegram itself is the chat surface; every
+// request the agent makes on your behalf leaves through the Nym mixnet.
+import { Bot } from 'grammy';
+import { startAgent, balanceOf, blockNumber, bnbPrice, report, status } from './agent.mjs';
+
+const token = process.env.TELEGRAM_BOT_TOKEN;
+if (!token) { console.error('Set TELEGRAM_BOT_TOKEN in .env'); process.exit(1); }
+const bot = new Bot(token);
+
+bot.command('start', ctx => ctx.reply(
+  'NULLTRACE. Your agent. No trace.\n\n' +
+  '/balance <address> — BNB balance, fetched via mixnet\n' +
+  '/price — BNB price via mixnet\n' +
+  '/block — latest BSC block via mixnet\n' +
+  '/status — tunnel and guard status\n' +
+  '/report — routing report, generated from my own flow log'));
+bot.command('balance', async ctx => {
+  const address = ctx.match.trim();
+  if (!/^0x[0-9a-fA-F]{40}$/.test(address)) return ctx.reply('Usage: /balance 0x...');
+  await ctx.reply('Routing through the mixnet...');
+  ctx.reply(`${await balanceOf(address)} BNB\nFetched via Nym mixnet. No IP leaked to the RPC.`);
+});
+bot.command('price', async ctx => ctx.reply(`BNB $${await bnbPrice()}\nFetched via Nym mixnet.`));
+bot.command('block', async ctx => ctx.reply(`BSC block ${await blockNumber()}\nFetched via Nym mixnet.`));
+bot.command('status', ctx => {
+  const s = status();
+  ctx.reply(`Tunnel: ${s.ready ? 'up' : 'down'}\nDirect IP: ${s.directIp}\nMixnet exit IP: ${s.mixnetIp}\nFlows routed: ${s.flows}\nDirect connections refused: ${s.blocked}`);
+});
+bot.command('report', ctx => ctx.reply(report()));
+
+console.log('Starting mixnet tunnel (about 40s)...');
+await startAgent();
+console.log('Tunnel up. Guard armed. Bot starting.');
+bot.start();
