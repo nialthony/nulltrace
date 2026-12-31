@@ -55,7 +55,7 @@ await startAgent();
 console.log('Tunnel up. Guard armed. Bot starting.');
 bot.catch(async err => {
   console.error('Bot error:', err.message);
-  try { await err.ctx.reply('That request failed through the mixnet. Try again.'); } catch {}
+  try { await err.ctx.reply(`That request failed through the mixnet: ${err.error?.message || err.message}`); } catch {}
 });
 bot.start({
   timeout: 10,
