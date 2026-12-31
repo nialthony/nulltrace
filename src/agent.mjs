@@ -35,8 +35,14 @@ export async function startAgent() {
   }
   if (lastErr) throw lastErr;
   armGuard();
-  mixnetIp = await timed('ip-echo', 'api.ipify.org', async () =>
-    (await (await mixFetch('https://api.ipify.org?format=json')).json()).ip);
+  // First request through a fresh tunnel can time out; retry, and never
+  // let the echo check kill the agent.
+  for (let attempt = 1; attempt <= 3 && !mixnetIp; attempt++) {
+    try {
+      mixnetIp = await timed('ip-echo', 'api.ipify.org', async () =>
+        (await (await mixFetch('https://api.ipify.org?format=json')).json()).ip);
+    } catch (e) { console.log(`IP echo attempt ${attempt} failed: ${e.message}`); }
+  }
   ready = true;
 }
 
