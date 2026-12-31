@@ -60,7 +60,7 @@ async function rpc(url, method, params = []) {
   return json.result;
 }
 const BSC_RPC = 'https://bsc-dataseed.bnbchain.org';
-const BSC_TESTNET_RPC = 'https://data-seed-prebsc-1-s1.bnbchain.org:8545';
+const BSC_TESTNET_RPC = 'https://bsc-testnet-rpc.publicnode.com';
 export const rpcBsc = (m, p) => rpc(BSC_RPC, m, p);
 export const rpcTestnet = (m, p) => rpc(BSC_TESTNET_RPC, m, p);
 
