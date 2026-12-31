@@ -8,7 +8,12 @@ const token = process.env.TELEGRAM_BOT_TOKEN;
 if (!token) { console.error('Set TELEGRAM_BOT_TOKEN in .env'); process.exit(1); }
 // Telegram polling itself goes through the mixnet too, so the guard
 // stays fail-closed with zero clearnet exceptions.
-const bot = new Bot(token, { client: { fetch: mixFetch } });
+const telegramFetch = (url, init = {}) => {
+  const { signal, ...rest } = init;
+  console.log('Telegram API via mixnet:', String(url).split('/').pop());
+  return mixFetch(url, rest);
+};
+const bot = new Bot(token, { client: { fetch: telegramFetch } });
 
 bot.command('start', ctx => ctx.reply(
   'NULLTRACE. Your agent. No trace.\n\n' +
