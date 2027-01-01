@@ -32,6 +32,7 @@ async function signAndVerify(account, nonce, gasPrice) {
   console.log('wallet        :', account.address);
   console.log('signed length :', signed.length, 'chars');
   console.log('tx hash       :', keccak256(signed));
+  console.log('signed hex    :', signed);
   console.log('parsed type   :', parsed.type, 'chainId', parsed.chainId, 'v', String(parsed.v));
   console.log('self-verify   :', parsed.chainId === 97 && parsed.type === 'legacy' ? 'OK' : 'MISMATCH');
   return signed;
