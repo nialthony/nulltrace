@@ -114,3 +114,29 @@ export async function sendTestnet(to, amountBnb) {
     return rpcTestnet('eth_sendRawTransaction', [signed]);
   });
 }
+
+// LLM call through the mixnet: the model provider sees the mixnet exit,
+// never the agent's IP. OpenAI-compatible endpoint from env.
+export async function askLlm(prompt) {
+  const base = process.env.AI_BASE_URL;
+  const key = process.env.AI_API_KEY;
+  const model = process.env.AI_MODEL;
+  if (!base || !key || !model) throw new Error('AI_BASE_URL, AI_API_KEY, AI_MODEL not set');
+  const host = new URL(base).host;
+  return timed('llm', host, async () => {
+    const res = await mixFetch(`${base.replace(/\/$/, '')}/chat/completions`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json', authorization: `Bearer ${key}` },
+      body: JSON.stringify({
+        model,
+        messages: [
+          { role: 'system', content: 'You are NULLTRACE, a private BNB Chain agent. Answer briefly.' },
+          { role: 'user', content: prompt },
+        ],
+      }),
+    });
+    const json = await res.json();
+    if (!res.ok) throw new Error(json.error?.message || `LLM HTTP ${res.status}`);
+    return json.choices[0].message.content;
+  });
+}

@@ -2,7 +2,7 @@
 // request the agent makes on your behalf leaves through the Nym mixnet.
 import { Bot } from 'grammy';
 import { mixFetch } from '@nymproject/mix-fetch';
-import { startAgent, balanceOf, blockNumber, bnbPrice, report, status, agentWallet, testnetBalance, sendTestnet } from './agent.mjs';
+import { startAgent, balanceOf, blockNumber, bnbPrice, report, status, agentWallet, testnetBalance, sendTestnet, askLlm } from './agent.mjs';
 
 const token = process.env.TELEGRAM_BOT_TOKEN;
 if (!token) { console.error('Set TELEGRAM_BOT_TOKEN in .env'); process.exit(1); }
@@ -23,7 +23,8 @@ bot.command('start', ctx => ctx.reply(
   '/status — tunnel and guard status\n' +
   '/report — routing report, generated from my own flow log\n' +
   '/wallet — agent testnet wallet and balance\n' +
-  '/send <address> <amount> — send tBNB, broadcast via mixnet'));
+  '/send <address> <amount> — send tBNB, broadcast via mixnet\n' +
+  '/ask <question> — ask the agent brain, LLM call via mixnet'));
 bot.command('balance', async ctx => {
   const address = ctx.match.trim();
   if (!/^0x[0-9a-fA-F]{40}$/.test(address)) return ctx.reply('Usage: /balance 0x...');
@@ -60,4 +61,11 @@ bot.catch(async err => {
 bot.start({
   timeout: 10,
   onStart: me => console.log(`Bot @${me.username} polling via mixnet.`),
+});
+
+bot.command('ask', async ctx => {
+  const prompt = ctx.match.trim();
+  if (!prompt) return ctx.reply('Usage: /ask why is mixnet privacy stronger than a VPN?');
+  await ctx.reply('Thinking through the mixnet...');
+  ctx.reply(await askLlm(prompt));
 });
