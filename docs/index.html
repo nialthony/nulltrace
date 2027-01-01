@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>NULLTRACE — Your agent. No trace.</title>
+<meta name="description" content="Private Telegram AI agent for BNB Chain. Every request routed through the Nym mixnet.">
+<style>
+:root{--ink:#0D1013;--gold:#F0B90B;--white:#fff;--silver:#D4D4D8;--muted:#8b8f98;--card:#15191e;--line:#23282f}
+*{box-sizing:border-box}body{margin:0;background:var(--ink);color:var(--white);font-family:system-ui,-apple-system,'Segoe UI',sans-serif;line-height:1.6}
+.wrap{max-width:920px;margin:0 auto;padding:0 24px}
+header{padding:72px 0 40px;text-align:center}
+header img{width:120px;height:120px}
+h1{font-size:56px;letter-spacing:.04em;margin:20px 0 4px}h1 .n{color:var(--gold)}
+.tag{font-size:22px;color:var(--silver);margin:0 0 28px}
+.btn{display:inline-block;padding:12px 22px;border-radius:10px;text-decoration:none;font-weight:600;margin:4px}
+.btn.gold{background:var(--gold);color:#111}.btn.ghost{border:1px solid var(--line);color:var(--white)}
+section{padding:36px 0;border-top:1px solid var(--line)}
+h2{font-size:28px;margin:0 0 16px}h2 .n{color:var(--gold)}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:16px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:20px}
+.card h3{margin:0 0 8px;font-size:18px}.card p{margin:0;color:var(--silver)}
+code{font-family:ui-monospace,Menlo,monospace;background:#1c2128;padding:2px 6px;border-radius:6px;color:var(--gold)}
+pre{background:#101317;border:1px solid var(--line);border-radius:14px;padding:20px;overflow:auto;color:var(--silver)}
+a{color:var(--gold)}
+footer{padding:40px 0 64px;color:var(--muted);text-align:center;border-top:1px solid var(--line)}
+.tx{word-break:break-all}
+</style></head><body><div class="wrap">
+<header>
+<img src="https://raw.githubusercontent.com/nialthony/nulltrace/main/brand/icon-dark-512.png" alt="NULLTRACE logo">
+<h1><span class="n">NULL</span>TRACE</h1>
+<p class="tag">Your agent. No trace.</p>
+<p>A private Telegram AI agent for BNB Chain. Every request it makes, BSC RPC, prices, testnet transaction broadcast, its LLM brain, even Telegram polling itself, is routed through the Nym mixnet.</p>
+<a class="btn gold" href="https://t.me/nulltrace_agent_bot">Open the bot</a>
+<a class="btn ghost" href="https://github.com/nialthony/nulltrace">GitHub</a>
+<a class="btn ghost" href="https://www.hackquest.io/projects/NULLTRACE">HackQuest</a>
+</header>
+<section><h2>Every flow, <span class="n">no exceptions</span></h2>
+<div class="grid">
+<div class="card"><h3>Chat</h3><p>Telegram polling itself goes through the mixnet. Telegram sees the exit, never the agent.</p></div>
+<div class="card"><h3>Chain</h3><p>BSC RPC reads and signed testnet broadcasts leave through the mixnet. The RPC never sees the agent IP.</p></div>
+<div class="card"><h3>Brain</h3><p>LLM calls are routed the same way. The model provider sees only the mixnet exit.</p></div>
+<div class="card"><h3>Fail-closed guard</h3><p>Any direct connection is refused before DNS. Privacy is enforced, not promised.</p></div>
+</div></section>
+<section><h2>Proof, not promises</h2>
+<p>First BSC testnet transaction signed locally and broadcast through the mixnet:</p>
+<p class="tx"><a href="https://testnet.bscscan.com/tx/0x08f948e4078f8df94f0ed9b5e6cccfea1c20121296acbc8ef73dee2c12ffd980">0x08f948e4078f8df94f0ed9b5e6cccfea1c20121296acbc8ef73dee2c12ffd980</a></p>
+<p>The routing report is generated automatically from the agent's own flow log: every outbound flow, source IP evidence direct vs mixnet, bypass check, and real latency.</p>
+<pre>/balance &lt;address&gt;   BNB balance via mixnet
+/price               BNB price via mixnet
+/block               latest BSC block via mixnet
+/wallet              agent testnet wallet
+/send &lt;addr&gt; &lt;amt&gt;   tBNB, broadcast via mixnet
+/ask &lt;question&gt;      LLM brain via mixnet
+/report              routing report from the flow log
+/status              tunnel and guard status</pre>
+</section>
+<section><h2>Honest tradeoffs</h2>
+<p>Mixnet privacy is slow by design: five hops, random delays, cover traffic. A warm request answers in under a second, an LLM call can take twenty. That latency is the receipt that routing is real, and the report shows it openly.</p>
+</section>
+<footer>NULLTRACE · BNB Chain Privacy Hackathon · Nym track · Built by <a href="https://github.com/nialthony">nialthony</a></footer>
+</div></body></html>
