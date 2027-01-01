@@ -33,7 +33,9 @@ bot.command('start', ctx => ctx.reply(
   '/opbnb — opBNB block via mixnet\n' +
   '/guardtest — prove direct connections are refused\n' +
   '/quote <code>&lt;token&gt; &lt;bnb&gt;</code> — PancakeSwap quote via mixnet\n' +
-  '/privacy — every request I made and its route', html));
+  '/privacy — every request I made and its route\n' +
+  '/leaktest — prove direct connections are refused\n' +
+  '/speedtest — what the privacy costs', html));
 bot.command('balance', async ctx => {
   const address = ctx.match.trim();
   if (!/^0x[0-9a-fA-F]{40}$/.test(address)) return ctx.reply('Usage: /balance 0x...');
@@ -52,12 +54,25 @@ bot.command('wallet', async ctx => {
   if (!account) return ctx.reply('Agent wallet not configured. Set AGENT_PRIVATE_KEY.');
   ctx.reply(`<b>Agent wallet</b>\n<code>${account.address}</code>\n<b>Testnet balance:</b> ${await testnetBalance()} tBNB\nFetched via Nym mixnet.`, html);
 });
+const pendingSends = new Map();
 bot.command('send', async ctx => {
   const [to, amount] = ctx.match.trim().split(/\s+/);
   if (!/^0x[0-9a-fA-F]{40}$/.test(to || '') || !amount) return ctx.reply('Usage: /send 0x... 0.001');
-  await ctx.reply('Signing locally, broadcasting through the mixnet...');
-  const hash = await sendTestnet(to, amount);
-  ctx.reply(`<b>Sent ${esc(amount)} tBNB</b>\nTx: <code>${hash}</code>\n<a href="https://testnet.bscscan.com/tx/${hash}">View on BscScan</a>\nBroadcast via Nym mixnet. The RPC never saw my IP.`, html);
+  const id = Math.random().toString(36).slice(2, 8);
+  pendingSends.set(id, { to, amount, user: ctx.from.id });
+  await ctx.reply(`<b>Approve this transfer?</b>\nSend <b>${esc(amount)} tBNB</b> to\n<code>${esc(to)}</code>\nNothing is broadcast until you approve.`,
+    { ...html, reply_markup: new InlineKeyboard().text('Approve and send', `send:approve:${id}`).text('Cancel', `send:cancel:${id}`) });
+});
+bot.callbackQuery(/^send:(approve|cancel):(.+)$/, async ctx => {
+  const [, action, id] = ctx.match;
+  const p = pendingSends.get(id);
+  pendingSends.delete(id);
+  await ctx.answerCallbackQuery();
+  if (!p || p.user !== ctx.from.id) return ctx.reply('That approval expired. Run /send again.');
+  if (action === 'cancel') return ctx.reply('Cancelled. Nothing was broadcast.');
+  await ctx.reply('Approved. Signing locally, broadcasting through the mixnet...');
+  const hash = await sendTestnet(p.to, p.amount);
+  ctx.reply(`<b>Sent ${esc(p.amount)} tBNB</b>\nTx: <code>${hash}</code>\n<a href="https://testnet.bscscan.com/tx/${hash}">View on BscScan</a>\nBroadcast via Nym mixnet. The RPC never saw my IP.`, html);
 });
 
 console.log('Starting mixnet tunnel (about 40s)...');
@@ -144,4 +159,21 @@ bot.command('quote', async ctx => {
 bot.command('privacy', ctx => {
   const lines = flows.slice(-15).map(f => `• <b>${esc(f.name)}</b> → <code>${esc(f.target)}</code> via ${esc(f.route)} · ${f.ms} ms`);
   ctx.reply('<b>Privacy log</b>\nEvery request I made, and its route.\n\n' + (lines.join('\n') || '• none yet'), html);
+});
+
+bot.command('leaktest', async ctx => {
+  await ctx.reply('Leak test: attempting direct connections, the guard must refuse every one...');
+  const r = await bypassSelfTest();
+  const s = status();
+  ctx.reply('<b>Leak test</b>\n' + r.map(a => `${a.blocked ? 'Refused' : 'LEAKED'}: ${esc(a.name)}`).join('\n') +
+    `\n\nDirect IP: <code>${esc(s.directIp)}</code>\nMixnet exit: <code>${esc(s.mixnetIp)}</code>\nDestinations only ever see the exit.`, html);
+});
+bot.command('speedtest', async ctx => {
+  await ctx.reply('Speed test through the mixnet, three warm runs each...');
+  const median = a => a.sort((x, y) => x - y)[1];
+  async function time3(fn) { const ts = []; for (let i = 0; i < 3; i++) { const t = Date.now(); await fn(); ts.push(Date.now() - t); } return median(ts); }
+  const block = await time3(blockNumber);
+  const price = await time3(bnbPrice);
+  const op = await time3(opbnbBlock);
+  ctx.reply(`<b>Speed test</b> (median of 3, warm tunnel)\nBSC block: ${block} ms\nBNB price: ${price} ms\nopBNB block: ${op} ms\nThat is what the privacy costs.`, html);
 });
