@@ -10,8 +10,10 @@ deployed agent. Reproduce it any time: clone the repo, set `.env`, run
 
 ## 1. Outbound flows
 
-Every outbound flow the agent makes, and its route. There are no clearnet
-exceptions: the fail-closed guard refuses any direct connection before DNS.
+Every outbound flow the agent makes, and its route. The only clearnet
+exceptions are Nym bootstrap itself: the directory/topology lookup and the
+entry gateway websocket, which by design see the agent connect to Nym, never
+what it asks. Everything else is refused direct by the fail-closed guard.
 
 | Flow | Target | Route | Evidence |
 |---|---|---|---|
@@ -23,6 +25,8 @@ exceptions: the fail-closed guard refuses any direct connection before DNS.
 | Testnet nonce/gas | bsc-testnet-rpc.publicnode.com | nym-mixnet | HTTP 200 via tunnel |
 | Testnet broadcast | bsc-testnet-rpc.publicnode.com | nym-mixnet | tx below |
 | LLM brain | generativelanguage.googleapis.com | nym-mixnet | 21,743 ms live |
+| BEP-20 balance | bsc-dataseed.bnbchain.org | nym-mixnet | eth_call balanceOf/decimals/symbol |
+| opBNB block | opbnb-mainnet-rpc.bnbchain.org | nym-mixnet | block 222,642,963 live |
 
 ## 2. Source IP evidence
 
@@ -42,8 +46,9 @@ development it caught real bypass attempts (an HTTP client opening its own
 sockets) and refused them before DNS, which is how the agent ended up with
 zero clearnet exceptions, Telegram polling included.
 
-Live `/report`: direct connections refused in that session: 0 attempted,
-because every flow is routed through mixFetch by construction.
+Bypass self-test (`/guardtest`, deliberate attempts while armed, verified
+live 2027-01-01): global fetch refused, DNS lookup refused, raw TCP refused,
+https.get refused. 4 of 4 blocked before DNS/TCP.
 
 ## 4. Latency
 

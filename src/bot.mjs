@@ -3,7 +3,8 @@
 import { Bot } from 'grammy';
 import { mixFetch } from '@nymproject/mix-fetch';
 import { esc, mdToHtml, html } from './format.mjs';
-import { startAgent, balanceOf, blockNumber, bnbPrice, report, reportHtml, status, agentWallet, testnetBalance, sendTestnet, askLlm } from './agent.mjs';
+import { userWallet } from './users.mjs';
+import { startAgent, balanceOf, blockNumber, bnbPrice, report, reportHtml, status, agentWallet, testnetBalance, sendTestnet, askLlm, tokenBalance, opbnbBlock, bypassSelfTest } from './agent.mjs';
 
 const token = process.env.TELEGRAM_BOT_TOKEN;
 if (!token) { console.error('Set TELEGRAM_BOT_TOKEN in .env'); process.exit(1); }
@@ -25,7 +26,11 @@ bot.command('start', ctx => ctx.reply(
   '/report — routing report from my own flow log\n' +
   '/wallet — agent testnet wallet and balance\n' +
   '/send <code>&lt;address&gt; &lt;amount&gt;</code> — send tBNB via mixnet\n' +
-  '/ask <code>&lt;question&gt;</code> — LLM brain via mixnet', html));
+  '/ask <code>&lt;question&gt;</code> — LLM brain via mixnet\n' +
+  '/mywallet — your own encrypted testnet wallet\n' +
+  '/token <code>&lt;token&gt; &lt;holder&gt;</code> — BEP-20 balance via mixnet\n' +
+  '/opbnb — opBNB block via mixnet\n' +
+  '/guardtest — prove direct connections are refused', html));
 bot.command('balance', async ctx => {
   const address = ctx.match.trim();
   if (!/^0x[0-9a-fA-F]{40}$/.test(address)) return ctx.reply('Usage: /balance 0x...');
@@ -69,4 +74,23 @@ bot.command('ask', async ctx => {
   if (!prompt) return ctx.reply('Usage: /ask why is mixnet privacy stronger than a VPN?');
   await ctx.reply('Thinking through the mixnet...');
   ctx.reply(mdToHtml(await askLlm(prompt)), html);
+});
+
+bot.command('mywallet', ctx => {
+  const w = userWallet(String(ctx.from.id));
+  ctx.reply(`<b>Your NULLTRACE wallet</b>\n<code>${w.address}</code>\nKey encrypted at rest, yours alone. Fund it with testnet BNB to use /send.`, html);
+});
+bot.command('token', async ctx => {
+  const [token, holder] = ctx.match.trim().split(/\s+/);
+  if (!/^0x[0-9a-fA-F]{40}$/.test(token || '') || !/^0x[0-9a-fA-F]{40}$/.test(holder || ''))
+    return ctx.reply('Usage: /token <token address> <holder address>');
+  await ctx.reply('Routing through the mixnet...');
+  const t = await tokenBalance(token, holder);
+  ctx.reply(`<b>${t.amount} ${esc(t.symbol)}</b>\nFetched via Nym mixnet.`, html);
+});
+bot.command('opbnb', async ctx => ctx.reply(`<b>opBNB block ${await opbnbBlock()}</b>\nFetched via Nym mixnet.`, html));
+bot.command('guardtest', async ctx => {
+  await ctx.reply('Attempting direct connections. The guard must refuse every one...');
+  const r = await bypassSelfTest();
+  ctx.reply('<b>Bypass self-test</b>\n' + r.map(a => `${a.blocked ? 'Refused' : 'LEAKED'}: ${esc(a.name)}`).join('\n'), html);
 });

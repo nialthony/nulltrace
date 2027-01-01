@@ -12,11 +12,15 @@ export function armGuard() {
     log.push({ type: 'blocked-connect', host: String(host || 'unknown'), at: new Date().toISOString() });
     throw new Error(`NULLTRACE guard: direct connection to ${host} refused. Route it through the mixnet.`);
   };
-  const origLookup = dns.lookup;
-  dns.lookup = (hostname, ...rest) => {
+  const blockedLookup = (hostname, ...rest) => {
     log.push({ type: 'blocked-dns', host: hostname, at: new Date().toISOString() });
     const cb = rest[rest.length - 1];
     if (typeof cb === 'function') return cb(new Error(`NULLTRACE guard: DNS lookup for ${hostname} refused.`));
+    throw new Error(`NULLTRACE guard: DNS lookup for ${hostname} refused.`);
+  };
+  dns.lookup = blockedLookup;
+  if (dns.promises) dns.promises.lookup = async hostname => {
+    log.push({ type: 'blocked-dns', host: hostname, at: new Date().toISOString() });
     throw new Error(`NULLTRACE guard: DNS lookup for ${hostname} refused.`);
   };
 }

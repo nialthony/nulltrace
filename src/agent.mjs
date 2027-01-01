@@ -143,3 +143,46 @@ export async function askLlm(prompt) {
     return json.choices[0].message.content;
   });
 }
+
+// BEP-20 token balance via eth_call, still only through the mixnet.
+export async function tokenBalance(token, holder) {
+  const data = '0x70a08231' + holder.slice(2).toLowerCase().padStart(64, '0');
+  return timed('token-balance', 'bsc-dataseed.bnbchain.org', async () => {
+    const [bal, dec, sym] = await Promise.all([
+      rpcBsc('eth_call', [{ to: token, data }, 'latest']),
+      rpcBsc('eth_call', [{ to: token, data: '0x313ce567' }, 'latest']),
+      rpcBsc('eth_call', [{ to: token, data: '0x95d89b41' }, 'latest']).catch(() => null),
+    ]);
+    const decimals = parseInt(dec, 16);
+    let symbol = 'TOKEN';
+    if (sym && sym.length > 130) {
+      const len = parseInt(sym.slice(66, 130), 16);
+      symbol = Buffer.from(sym.slice(130, 130 + len * 2), 'hex').toString('utf8');
+    }
+    return { amount: Number(BigInt(bal)) / 10 ** decimals, symbol };
+  });
+}
+// opBNB block height: second BNB chain, same mixnet route.
+export async function opbnbBlock() {
+  return timed('opbnb-block', 'opbnb-mainnet-rpc.bnbchain.org', async () =>
+    parseInt(await rpc('https://opbnb-mainnet-rpc.bnbchain.org', 'eth_blockNumber'), 16));
+}
+// Bypass self-test: deliberately attempt direct connections while the
+// guard is armed. Every attempt must be refused; results feed the report.
+export async function bypassSelfTest() {
+  const attempts = [];
+  const tries = [
+    ['global fetch', () => fetch('https://bsc-dataseed.bnbchain.org')],
+    ['dns lookup', () => new Promise((res, rej) =>
+      import('node:dns').then(d => d.default.lookup('bsc-dataseed.bnbchain.org', e => e ? rej(e) : res())))],
+    ['raw tcp', () => new Promise((res, rej) =>
+      import('node:net').then(n => { try { const s = n.connect(443, 'bsc-dataseed.bnbchain.org'); s.on('connect', res); s.on('error', rej); } catch (e) { rej(e); } }))],
+    ['https get', () => new Promise((res, rej) =>
+      import('node:https').then(h => { try { h.get('https://bsc-dataseed.bnbchain.org', res).on('error', rej); } catch (e) { rej(e); } }))],
+  ];
+  for (const [name, fn] of tries) {
+    try { await fn(); attempts.push({ name, blocked: false }); }
+    catch { attempts.push({ name, blocked: true }); }
+  }
+  return attempts;
+}
