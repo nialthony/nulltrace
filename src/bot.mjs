@@ -3,7 +3,7 @@
 import { Bot, InlineKeyboard } from 'grammy';
 import { mixFetch } from '@nymproject/mix-fetch';
 import { esc, mdToHtml, html } from './format.mjs';
-import { userWallet, exportKey } from './users.mjs';
+import { userWallet, exportKey, listWallets, addWallet, switchWallet } from './users.mjs';
 import { flows } from './agent.mjs';
 import { startAgent, balanceOf, blockNumber, bnbPrice, report, reportHtml, status, agentWallet, testnetBalance, sendTestnet, askLlm, testnetBalanceOf, portfolio, allowances, tokenBalance, opbnbBlock, bypassSelfTest, swapQuote } from './agent.mjs';
 
@@ -98,7 +98,7 @@ bot.command('ask', async ctx => {
 
 const walletKeyboard = new InlineKeyboard()
   .text('Balance', 'wallet:balance').text('Receive', 'wallet:receive').row()
-  .text('Export key', 'wallet:export').text('New wallet', 'wallet:new');
+  .text('Export key', 'wallet:export').text('New wallet', 'wallet:new').row().text('My wallets', 'wallet:list');
 async function showWallet(ctx) {
   const w = userWallet(String(ctx.from.id));
   await ctx.reply(`<b>Your NULLTRACE wallet</b>\n<code>${w.address}</code>\nKey encrypted at rest, yours alone.`, { ...html, reply_markup: walletKeyboard });
@@ -195,4 +195,23 @@ bot.command('revoke', async ctx => {
   ctx.reply(list.length
     ? '<b>Active approvals</b>\n' + list.map(a => `${a.sym} to ${a.name}: ${a.amount}`).join('\n') + '\nRevoke from your wallet app, or ask and I will draft the transaction.'
     : '<b>No active approvals</b>\nNone of the major spenders can move your USDT, USDC, WBNB or CAKE. Checked via Nym mixnet.', html);
+});
+
+bot.callbackQuery('wallet:list', async ctx => {
+  await ctx.answerCallbackQuery();
+  const { wallets, active } = listWallets(String(ctx.from.id));
+  const kb = new InlineKeyboard();
+  wallets.forEach((a, i) => kb.text(`${i === active ? 'Active: ' : ''}Wallet ${i + 1} ${a.slice(0, 6)}...${a.slice(-4)}`, `wallet:switch:${i}`).row());
+  kb.text('Add wallet', 'wallet:add');
+  ctx.reply(`<b>Your wallets</b> (${wallets.length})\nTap to switch the active one.`, { ...html, reply_markup: kb });
+});
+bot.callbackQuery(/^wallet:switch:(\d+)$/, async ctx => {
+  await ctx.answerCallbackQuery('Switched');
+  switchWallet(String(ctx.from.id), Number(ctx.match[1]));
+  await showWallet(ctx);
+});
+bot.callbackQuery('wallet:add', async ctx => {
+  await ctx.answerCallbackQuery();
+  addWallet(String(ctx.from.id));
+  await showWallet(ctx);
 });

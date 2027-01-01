@@ -47,3 +47,27 @@ export function exportKey(userId) {
   if (!db[userId]) throw new Error('No wallet yet');
   return decryptKey(db[userId].enc);
 }
+
+export function listWallets(userId) {
+  const db = load();
+  const u = db[userId];
+  if (!u) return { wallets: [], active: 0 };
+  if (!u.wallets) return { wallets: [u.address], active: 0 };
+  return { wallets: u.wallets.map(w => w.address), active: u.active || 0 };
+}
+export function addWallet(userId) {
+  userWallet(userId);
+  const db = load();
+  const pk = generatePrivateKey();
+  db[userId].wallets.push({ address: privateKeyToAccount(pk).address, enc: encryptKey(pk), created: new Date().toISOString() });
+  db[userId].active = db[userId].wallets.length - 1;
+  save(db);
+  return db[userId].wallets[db[userId].active].address;
+}
+export function switchWallet(userId, index) {
+  const db = load();
+  if (!db[userId]?.wallets?.[index]) throw new Error('No such wallet');
+  db[userId].active = index;
+  save(db);
+  return db[userId].wallets[index].address;
+}
