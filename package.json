@@ -13,6 +13,6 @@
   "dependencies": {
     "@nymproject/mix-fetch": "^3.1.2",
     "grammy": "^1.48.1",
-    "viem": "^2.58.18"
+    "viem": "^2.58.19"
   }
 }
