@@ -4,6 +4,7 @@ import { Bot } from 'grammy';
 import { mixFetch } from '@nymproject/mix-fetch';
 import { esc, mdToHtml, html } from './format.mjs';
 import { userWallet } from './users.mjs';
+import { flows } from './agent.mjs';
 import { startAgent, balanceOf, blockNumber, bnbPrice, report, reportHtml, status, agentWallet, testnetBalance, sendTestnet, askLlm, tokenBalance, opbnbBlock, bypassSelfTest, swapQuote } from './agent.mjs';
 
 const token = process.env.TELEGRAM_BOT_TOKEN;
@@ -31,7 +32,8 @@ bot.command('start', ctx => ctx.reply(
   '/token <code>&lt;token&gt; &lt;holder&gt;</code> — BEP-20 balance via mixnet\n' +
   '/opbnb — opBNB block via mixnet\n' +
   '/guardtest — prove direct connections are refused\n' +
-  '/quote <code>&lt;token&gt; &lt;bnb&gt;</code> — PancakeSwap quote via mixnet', html));
+  '/quote <code>&lt;token&gt; &lt;bnb&gt;</code> — PancakeSwap quote via mixnet\n' +
+  '/privacy — every request I made and its route', html));
 bot.command('balance', async ctx => {
   const address = ctx.match.trim();
   if (!/^0x[0-9a-fA-F]{40}$/.test(address)) return ctx.reply('Usage: /balance 0x...');
@@ -101,4 +103,9 @@ bot.command('quote', async ctx => {
   if (!/^0x[0-9a-fA-F]{40}$/.test(token || '') || !amount) return ctx.reply('Usage: /quote <token address> 0.1');
   await ctx.reply('Routing through the mixnet...');
   ctx.reply(`<b>${esc(amount)} BNB ≈ ${await swapQuote(token, parseFloat(amount))} tokens</b>\nPancakeSwap quote via Nym mixnet.`, html);
+});
+
+bot.command('privacy', ctx => {
+  const lines = flows.slice(-15).map(f => `• <b>${esc(f.name)}</b> → <code>${esc(f.target)}</code> via ${esc(f.route)} · ${f.ms} ms`);
+  ctx.reply('<b>Privacy log</b>\nEvery request I made, and its route.\n\n' + (lines.join('\n') || '• none yet'), html);
 });

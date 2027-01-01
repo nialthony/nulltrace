@@ -134,7 +134,9 @@ export async function askLlm(prompt) {
         model,
         messages: [
           { role: 'system', content: 'You are NULLTRACE, a private BNB Chain agent. Answer briefly.' },
-          { role: 'user', content: prompt },
+          // Wallet addresses never reach the LLM provider: replaced with
+          // placeholders before the prompt leaves the agent.
+          { role: 'user', content: prompt.replace(/0x[0-9a-fA-F]{40}/g, '[wallet]') },
         ],
       }),
     });
