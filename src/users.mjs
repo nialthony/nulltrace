@@ -56,6 +56,7 @@ export function listWallets(userId) {
 export function addWallet(userId) {
   userWallet(userId);
   const db = load();
+  if (!db[userId].wallets) db[userId] = { wallets: [db[userId]], active: 0 };
   const pk = generatePrivateKey();
   db[userId].wallets.push({ address: privateKeyToAccount(pk).address, enc: encryptKey(pk), created: new Date().toISOString() });
   db[userId].active = db[userId].wallets.length - 1;

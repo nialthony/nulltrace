@@ -234,15 +234,17 @@ export async function portfolio(address) {
 }
 export async function allowances(owner) {
   return timed('allowances', 'bsc-dataseed.bnbchain.org', async () => {
-    const out = [];
+    const jobs = [];
     for (const [sym, token] of KNOWN_TOKENS) {
       for (const [name, spender] of KNOWN_SPENDERS) {
         const data = encodeFunctionData({ abi: [{ name: 'allowance', type: 'function', stateMutability: 'view', inputs: [{ type: 'address' }, { type: 'address' }], outputs: [{ type: 'uint256' }] }], functionName: 'allowance', args: [owner, spender] });
-        const raw = await rpcBsc('eth_call', [{ to: token, data }, 'latest']);
-        const v = BigInt(raw);
-        if (v > 0n) out.push({ sym, name, spender, amount: v > 10n ** 30n ? 'unlimited' : formatEther(v) });
+        jobs.push(rpcBsc('eth_call', [{ to: token, data }, 'latest'])
+          .then(raw => ({ sym, name, spender, v: BigInt(raw) }))
+          .catch(() => null));
       }
     }
-    return out;
+    const results = await Promise.all(jobs);
+    return results.filter(r => r && r.v > 0n)
+      .map(r => ({ sym: r.sym, name: r.name, spender: r.spender, amount: r.v > 10n ** 30n ? 'unlimited' : formatEther(r.v) }));
   });
 }
