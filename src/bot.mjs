@@ -5,7 +5,7 @@ import { mixFetch } from '@nymproject/mix-fetch';
 import { esc, mdToHtml, html } from './format.mjs';
 import { userWallet, exportKey } from './users.mjs';
 import { flows } from './agent.mjs';
-import { startAgent, balanceOf, blockNumber, bnbPrice, report, reportHtml, status, agentWallet, testnetBalance, sendTestnet, askLlm, testnetBalanceOf, tokenBalance, opbnbBlock, bypassSelfTest, swapQuote } from './agent.mjs';
+import { startAgent, balanceOf, blockNumber, bnbPrice, report, reportHtml, status, agentWallet, testnetBalance, sendTestnet, askLlm, testnetBalanceOf, portfolio, allowances, tokenBalance, opbnbBlock, bypassSelfTest, swapQuote } from './agent.mjs';
 
 const token = process.env.TELEGRAM_BOT_TOKEN;
 if (!token) { console.error('Set TELEGRAM_BOT_TOKEN in .env'); process.exit(1); }
@@ -35,7 +35,9 @@ bot.command('start', ctx => ctx.reply(
   '/quote <code>&lt;token&gt; &lt;bnb&gt;</code> — PancakeSwap quote via mixnet\n' +
   '/privacy — every request I made and its route\n' +
   '/leaktest — prove direct connections are refused\n' +
-  '/speedtest — what the privacy costs', html));
+  '/speedtest — what the privacy costs\n' +
+  '/portfolio — your balances, privately\n' +
+  '/revoke — who can spend your tokens', html));
 bot.command('balance', async ctx => {
   const address = ctx.match.trim();
   if (!/^0x[0-9a-fA-F]{40}$/.test(address)) return ctx.reply('Usage: /balance 0x...');
@@ -176,4 +178,21 @@ bot.command('speedtest', async ctx => {
   const price = await time3(bnbPrice);
   const op = await time3(opbnbBlock);
   ctx.reply(`<b>Speed test</b> (median of 3, warm tunnel)\nBSC block: ${block} ms\nBNB price: ${price} ms\nopBNB block: ${op} ms\nThat is what the privacy costs.`, html);
+});
+
+bot.command('portfolio', async ctx => {
+  const w = userWallet(String(ctx.from.id));
+  await ctx.reply('Reading your portfolio through the mixnet...');
+  const p = await portfolio(w.address);
+  ctx.reply(`<b>Portfolio</b>\n<code>${w.address}</code>\nBNB: ${p.bnb.toFixed(6)} (about $${p.usd.toFixed(2)} at $${p.price})` +
+    (p.tokens.length ? '\n' + p.tokens.join('\n') : '\nNo major BEP-20 balances found.') +
+    '\nEvery read via Nym mixnet.', html);
+});
+bot.command('revoke', async ctx => {
+  const w = userWallet(String(ctx.from.id));
+  await ctx.reply('Checking token approvals through the mixnet...');
+  const list = await allowances(w.address);
+  ctx.reply(list.length
+    ? '<b>Active approvals</b>\n' + list.map(a => `${a.sym} to ${a.name}: ${a.amount}`).join('\n') + '\nRevoke from your wallet app, or ask and I will draft the transaction.'
+    : '<b>No active approvals</b>\nNone of the major spenders can move your USDT, USDC, WBNB or CAKE. Checked via Nym mixnet.', html);
 });

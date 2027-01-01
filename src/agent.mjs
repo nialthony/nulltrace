@@ -210,3 +210,39 @@ export async function testnetBalanceOf(address) {
   return timed('testnet-balance', 'bsc-testnet-rpc.publicnode.com', async () =>
     formatEther(BigInt(await rpcTestnet('eth_getBalance', [address, 'latest']))));
 }
+
+const KNOWN_SPENDERS = [
+  ['PancakeSwap V2 Router', '0x10ED43C718714eb63d5aA57B78B54704E256024E'],
+  ['PancakeSwap V3 Router', '0x13f4EA83D0bae55d69fd00b1D9EF4aD66a2e7fDb'],
+];
+const KNOWN_TOKENS = [
+  ['USDT', '0x55d398326f99059fF775485246999027B3197955'],
+  ['USDC', '0x8AC76a51cc950d9822D68b83fE1Ad97B32Cd580d'],
+  ['WBNB', '0xbb4CdB9CBd36B01bD1cBaEBF2De08d9173bc095c'],
+  ['CAKE', '0x0E09FaBB73Bd3Ade0a17ECC321fD13a19e81cE82'],
+];
+export async function portfolio(address) {
+  return timed('portfolio', 'bsc-dataseed.bnbchain.org', async () => {
+    const bnb = Number(formatEther(BigInt(await rpcMain('eth_getBalance', [address, 'latest']))));
+    const price = await bnbPrice();
+    const rows = [];
+    for (const [sym, token] of KNOWN_TOKENS) {
+      try { const t = await tokenBalance(token, address); if (Number(t.amount) > 0) rows.push(`${sym}: ${t.amount}`); } catch {}
+    }
+    return { bnb, usd: bnb * price, price, tokens: rows };
+  });
+}
+export async function allowances(owner) {
+  return timed('allowances', 'bsc-dataseed.bnbchain.org', async () => {
+    const out = [];
+    for (const [sym, token] of KNOWN_TOKENS) {
+      for (const [name, spender] of KNOWN_SPENDERS) {
+        const data = encodeFunctionData({ abi: [{ name: 'allowance', type: 'function', stateMutability: 'view', inputs: [{ type: 'address' }, { type: 'address' }], outputs: [{ type: 'uint256' }] }], functionName: 'allowance', args: [owner, spender] });
+        const raw = await rpcMain('eth_call', [{ to: token, data }, 'latest']);
+        const v = BigInt(raw);
+        if (v > 0n) out.push({ sym, name, spender, amount: v > 10n ** 30n ? 'unlimited' : formatEther(v) });
+      }
+    }
+    return out;
+  });
+}
