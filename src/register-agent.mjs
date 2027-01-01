@@ -26,7 +26,7 @@ if (!account) { console.error('AGENT_PRIVATE_KEY not set'); process.exit(1); }
 const nonce = parseInt(await rpcTestnet('eth_getTransactionCount', [account.address, 'latest']), 16);
 const gasPrice = BigInt(await rpcTestnet('eth_gasPrice'));
 const signed = await account.signTransaction({
-  to: REGISTRY, data, nonce, gasPrice, gas: 500000n, chainId: 97, type: 'legacy',
+  to: REGISTRY, data, nonce, gasPrice, gas: 1200000n, chainId: 97, type: 'legacy',
 });
 const hash = await rpcTestnet('eth_sendRawTransaction', [signed]);
 console.log('ERC-8004 registration broadcast via mixnet:', hash);
