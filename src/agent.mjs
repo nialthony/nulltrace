@@ -96,13 +96,13 @@ export function agentWallet() {
 export async function testnetBalance() {
   const account = agentWallet();
   if (!account) throw new Error('AGENT_PRIVATE_KEY not set');
-  return timed('testnet-balance', 'data-seed-prebsc-1-s1.bnbchain.org', async () =>
+  return timed('testnet-balance', 'bsc-testnet-rpc.publicnode.com', async () =>
     formatEther(BigInt(await rpcTestnet('eth_getBalance', [account.address, 'latest']))));
 }
 export async function sendTestnet(to, amountBnb) {
   const account = agentWallet();
   if (!account) throw new Error('AGENT_PRIVATE_KEY not set');
-  return timed('testnet-send', 'data-seed-prebsc-1-s1.bnbchain.org', async () => {
+  return timed('testnet-send', 'bsc-testnet-rpc.publicnode.com', async () => {
     const [nonce, gasPrice] = await Promise.all([
       rpcTestnet('eth_getTransactionCount', [account.address, 'pending']),
       rpcTestnet('eth_gasPrice'),

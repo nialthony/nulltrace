@@ -26,7 +26,9 @@ node --env-file=.env src/bot.mjs
 ```
 
 Bot commands: `/balance <address>`, `/price`, `/block`, `/status`,
-`/report` (routing report generated from the agent's own flow log).
+`/report` (routing report generated from the agent's own flow log),
+`/wallet` (agent testnet wallet and balance), `/send <address> <amount>`
+(testnet tBNB, signed locally, broadcast through the mixnet).
 
 ## How it works
 - `src/probe.mjs` — tunnel, exit-IP echo, BSC RPC through the mixnet
