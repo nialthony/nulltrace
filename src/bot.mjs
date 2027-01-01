@@ -19,25 +19,28 @@ const telegramFetch = (url, init = {}) => {
 const bot = new Bot(token, { client: { fetch: telegramFetch } });
 
 bot.command('start', ctx => ctx.reply(
-  '<b>NULLTRACE</b>. Your agent. No trace.\nVerified on BNB Chain: ERC-8004 agent #3536 (BSC testnet)\n\n' +
-  '/balance <code>&lt;address&gt;</code> — BNB balance via mixnet\n' +
-  '/price — BNB price via mixnet\n' +
-  '/block — latest BSC block via mixnet\n' +
-  '/status — tunnel and guard status\n' +
-  '/report — routing report from my own flow log\n' +
-  '/wallet — agent testnet wallet and balance\n' +
-  '/send <code>&lt;address&gt; &lt;amount&gt;</code> — send tBNB via mixnet\n' +
-  '/ask <code>&lt;question&gt;</code> — LLM brain via mixnet\n' +
-  '/mywallet — your own encrypted testnet wallet\n' +
-  '/token <code>&lt;token&gt; &lt;holder&gt;</code> — BEP-20 balance via mixnet\n' +
-  '/opbnb — opBNB block via mixnet\n' +
-  '/guardtest — prove direct connections are refused\n' +
-  '/quote <code>&lt;token&gt; &lt;bnb&gt;</code> — PancakeSwap quote via mixnet\n' +
-  '/privacy — every request I made and its route\n' +
-  '/leaktest — prove direct connections are refused\n' +
-  '/speedtest — what the privacy costs\n' +
-  '/portfolio — your balances, privately\n' +
-  '/revoke — who can spend your tokens', html));
+  '<b>NULLTRACE</b>. Your agent. No trace.\n' +
+  'Verified on BNB Chain: ERC-8004 agent #3536 (BSC testnet)\n\n' +
+  '<b>Wallet</b>\n' +
+  '/mywallet — your encrypted wallets\n' +
+  '/portfolio — balances, privately\n' +
+  '/send <code>&lt;address&gt; &lt;amount&gt;</code> — approval first\n' +
+  '/revoke — who can spend your tokens\n\n' +
+  '<b>Chain</b>\n' +
+  '/balance <code>&lt;address&gt;</code> · /price · /block · /opbnb\n' +
+  '/token <code>&lt;token&gt; &lt;holder&gt;</code> · /quote <code>&lt;token&gt; &lt;bnb&gt;</code>\n\n' +
+  '<b>Privacy proof</b>\n' +
+  '/leaktest · /speedtest · /privacy · /report · /status\n\n' +
+  '<b>Agent</b>\n' +
+  '/ask <code>&lt;question&gt;</code> — LLM brain via mixnet\n\n' +
+  'Every request routes through the Nym mixnet. No IP leaked.',
+  { ...html, reply_markup: new InlineKeyboard()
+    .text('My wallet', 'menu:mywallet').text('Portfolio', 'menu:portfolio').row()
+    .text('Leak test', 'menu:leaktest').text('Speed test', 'menu:speedtest') }));
+bot.callbackQuery('menu:mywallet', async ctx => { await ctx.answerCallbackQuery(); await showWallet(ctx); });
+bot.callbackQuery('menu:portfolio', async ctx => { await ctx.answerCallbackQuery(); ctx.reply('Send /portfolio to read your balances through the mixnet.'); });
+bot.callbackQuery('menu:leaktest', async ctx => { await ctx.answerCallbackQuery(); ctx.reply('Send /leaktest to prove direct connections are refused.'); });
+bot.callbackQuery('menu:speedtest', async ctx => { await ctx.answerCallbackQuery(); ctx.reply('Send /speedtest to measure what the privacy costs.'); });
 bot.command('balance', async ctx => {
   const address = ctx.match.trim();
   if (!/^0x[0-9a-fA-F]{40}$/.test(address)) return ctx.reply('Usage: /balance 0x...');
