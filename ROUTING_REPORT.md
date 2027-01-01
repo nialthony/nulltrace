@@ -55,11 +55,19 @@ https.get refused. 4 of 4 blocked before DNS/TCP.
 Honest numbers from the live agent. Mixnet privacy is slow by design:
 five hops, random delays, cover traffic.
 
-- Warm request (balance): 512 ms
-- IP echo: 5,628 ms
-- BSC block number: 10,283 ms cold, faster warm
-- LLM call: 21,743 ms
-- Tunnel startup: about 40 s
+Benchmark, median of 3 runs, warm tunnel, measured 2027-01-01
+(`npm run benchmark`, direct baseline taken before arming the guard):
+
+| Flow | Direct | Via Nym mixnet |
+|---|---|---|
+| BSC eth_blockNumber | 1,031 ms | 1,061 ms |
+| BNB price | n/a | 1,169 ms |
+| opBNB eth_blockNumber | n/a | 788 ms |
+
+Cold and heavy flows, live agent: IP echo 5,628 ms, first BSC block
+10,283 ms, LLM call 21,743 ms, tunnel startup about 40 s. Warm light
+commands answer in about a second; the mixnet overhead on a warm tunnel
+is small next to RPC latency itself.
 
 ## Proof transaction
 

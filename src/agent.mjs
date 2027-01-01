@@ -186,3 +186,20 @@ export async function bypassSelfTest() {
   }
   return attempts;
 }
+
+// PancakeSwap V2 quote via eth_call getAmountsOut, through the mixnet.
+const PANCAKE_ROUTER = '0x10ED43C718714eb63d5aA57B78B54704E256024E';
+const WBNB = '0xbb4CdB9CBd36B01bD1cBaEBF2De08d9173bc095c';
+export async function swapQuote(tokenOut, amountBnb) {
+  const wei = BigInt(Math.round(amountBnb * 1e18));
+  const data = '0xd06ca61f' + wei.toString(16).padStart(64, '0')
+    + (64).toString(16).padStart(64, '0') + (2).toString(16).padStart(64, '0')
+    + WBNB.slice(2).toLowerCase().padStart(64, '0')
+    + tokenOut.slice(2).toLowerCase().padStart(64, '0');
+  return timed('swap-quote', 'bsc-dataseed.bnbchain.org', async () => {
+    const out = await rpcBsc('eth_call', [{ to: PANCAKE_ROUTER, data }, 'latest']);
+    const amountOut = BigInt('0x' + out.slice(-64));
+    const dec = parseInt(await rpcBsc('eth_call', [{ to: tokenOut, data: '0x313ce567' }, 'latest']), 16);
+    return Number(amountOut) / 10 ** dec;
+  });
+}
