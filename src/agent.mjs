@@ -205,3 +205,8 @@ export async function swapQuote(tokenOut, amountBnb) {
     return Number(amountOut) / 10 ** dec;
   });
 }
+
+export async function testnetBalanceOf(address) {
+  return timed('testnet-balance', 'bsc-testnet-rpc.publicnode.com', async () =>
+    formatEther(BigInt(await rpcTestnet('eth_getBalance', [address, 'latest']))));
+}

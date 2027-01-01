@@ -33,3 +33,17 @@ export function userWallet(userId) {
   return { address: db[userId].address, account: () => privateKeyToAccount(decryptKey(db[userId].enc)) };
 }
 export const userCount = () => Object.keys(load()).length;
+
+export function rotateWallet(userId) {
+  const db = load();
+  const pk = generatePrivateKey();
+  db[userId] = { address: privateKeyToAccount(pk).address, enc: encryptKey(pk), created: new Date().toISOString() };
+  save(db);
+  return db[userId].address;
+}
+
+export function exportKey(userId) {
+  const db = load();
+  if (!db[userId]) throw new Error('No wallet yet');
+  return decryptKey(db[userId].enc);
+}

@@ -1,11 +1,11 @@
 // NULLTRACE Telegram bot. Telegram itself is the chat surface; every
 // request the agent makes on your behalf leaves through the Nym mixnet.
-import { Bot } from 'grammy';
+import { Bot, InlineKeyboard } from 'grammy';
 import { mixFetch } from '@nymproject/mix-fetch';
 import { esc, mdToHtml, html } from './format.mjs';
-import { userWallet } from './users.mjs';
+import { userWallet, exportKey } from './users.mjs';
 import { flows } from './agent.mjs';
-import { startAgent, balanceOf, blockNumber, bnbPrice, report, reportHtml, status, agentWallet, testnetBalance, sendTestnet, askLlm, tokenBalance, opbnbBlock, bypassSelfTest, swapQuote } from './agent.mjs';
+import { startAgent, balanceOf, blockNumber, bnbPrice, report, reportHtml, status, agentWallet, testnetBalance, sendTestnet, askLlm, testnetBalanceOf, tokenBalance, opbnbBlock, bypassSelfTest, swapQuote } from './agent.mjs';
 
 const token = process.env.TELEGRAM_BOT_TOKEN;
 if (!token) { console.error('Set TELEGRAM_BOT_TOKEN in .env'); process.exit(1); }
@@ -79,10 +79,46 @@ bot.command('ask', async ctx => {
   ctx.reply(mdToHtml(await askLlm(prompt)), html);
 });
 
-bot.command('mywallet', ctx => {
+const walletKeyboard = new InlineKeyboard()
+  .text('Balance', 'wallet:balance').text('Receive', 'wallet:receive').row()
+  .text('Export key', 'wallet:export').text('New wallet', 'wallet:new');
+async function showWallet(ctx) {
   const w = userWallet(String(ctx.from.id));
-  ctx.reply(`<b>Your NULLTRACE wallet</b>\n<code>${w.address}</code>\nKey encrypted at rest, yours alone. Fund it with testnet BNB to use /send.`, html);
+  await ctx.reply(`<b>Your NULLTRACE wallet</b>\n<code>${w.address}</code>\nKey encrypted at rest, yours alone.`, { ...html, reply_markup: walletKeyboard });
+}
+bot.command('mywallet', showWallet);
+bot.callbackQuery('wallet:balance', async ctx => {
+  await ctx.answerCallbackQuery();
+  const w = userWallet(String(ctx.from.id));
+  ctx.reply(`<b>${await testnetBalanceOf(w.address)} tBNB</b>\n<code>${w.address}</code>\nFetched via Nym mixnet.`, html);
 });
+bot.callbackQuery('wallet:receive', async ctx => {
+  await ctx.answerCallbackQuery();
+  const w = userWallet(String(ctx.from.id));
+  ctx.reply(`Send testnet BNB to:\n<code>${w.address}</code>`, html);
+});
+bot.callbackQuery('wallet:export', async ctx => {
+  await ctx.answerCallbackQuery();
+  await ctx.reply('<b>Export private key?</b>\nAnyone with this key controls the wallet. Only continue in a private chat you trust.',
+    { ...html, reply_markup: new InlineKeyboard().text('Yes, show my key', 'wallet:export:confirm').text('Cancel', 'wallet:cancel') });
+});
+bot.callbackQuery('wallet:export:confirm', async ctx => {
+  await ctx.answerCallbackQuery();
+  const w = userWallet(String(ctx.from.id));
+  ctx.reply(`<b>Private key</b>\n<tg-spoiler><code>${exportKey(String(ctx.from.id))}</code></tg-spoiler>\nTap to reveal. Delete this message after saving it.`, html);
+});
+bot.callbackQuery('wallet:new', async ctx => {
+  await ctx.answerCallbackQuery();
+  await ctx.reply('<b>Generate a new wallet?</b>\nYour current wallet stays in the database but the bot will use the new one.',
+    { ...html, reply_markup: new InlineKeyboard().text('Yes, new wallet', 'wallet:new:confirm').text('Cancel', 'wallet:cancel') });
+});
+bot.callbackQuery('wallet:new:confirm', async ctx => {
+  await ctx.answerCallbackQuery();
+  const { rotateWallet } = await import('./users.mjs');
+  rotateWallet(String(ctx.from.id));
+  await showWallet(ctx);
+});
+bot.callbackQuery('wallet:cancel', ctx => ctx.answerCallbackQuery('Cancelled'));
 bot.command('token', async ctx => {
   const [token, holder] = ctx.match.trim().split(/\s+/);
   if (!/^0x[0-9a-fA-F]{40}$/.test(token || '') || !/^0x[0-9a-fA-F]{40}$/.test(holder || ''))
