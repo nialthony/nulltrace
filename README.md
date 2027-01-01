@@ -38,3 +38,7 @@ Bot commands: `/balance <address>`, `/price`, `/block`, `/status`,
 - `src/bot.mjs` — Telegram bot (grammY)
 
 MIT
+
+## Routing report
+
+Full four-part report with live numbers: [ROUTING_REPORT.md](ROUTING_REPORT.md). Website: https://nialthony.github.io/nulltrace/
