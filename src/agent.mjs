@@ -4,7 +4,7 @@
 import { setupMixTunnel, mixFetch } from '@nymproject/mix-fetch';
 import { formatEther } from 'viem';
 import { armGuard, guardLog } from './guard.mjs';
-import { routingReport } from './report.mjs';
+import { routingReport, routingReportHtml } from './report.mjs';
 
 export const flows = [];
 let ready = false;
@@ -77,6 +77,9 @@ export async function bnbPrice() {
     const r = await mixFetch('https://api.coingecko.com/api/v3/simple/price?ids=binancecoin&vs_currencies=usd');
     return (await r.json()).binancecoin.usd;
   });
+}
+export function reportHtml(esc) {
+  return routingReportHtml({ flows, directIp, mixnetIp, blocked: guardLog() }, esc);
 }
 export function report() {
   return routingReport({ flows, directIp, mixnetIp, blocked: guardLog() });

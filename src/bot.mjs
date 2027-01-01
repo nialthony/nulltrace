@@ -3,7 +3,7 @@
 import { Bot } from 'grammy';
 import { mixFetch } from '@nymproject/mix-fetch';
 import { esc, mdToHtml, html } from './format.mjs';
-import { startAgent, balanceOf, blockNumber, bnbPrice, report, status, agentWallet, testnetBalance, sendTestnet, askLlm } from './agent.mjs';
+import { startAgent, balanceOf, blockNumber, bnbPrice, report, reportHtml, status, agentWallet, testnetBalance, sendTestnet, askLlm } from './agent.mjs';
 
 const token = process.env.TELEGRAM_BOT_TOKEN;
 if (!token) { console.error('Set TELEGRAM_BOT_TOKEN in .env'); process.exit(1); }
@@ -38,7 +38,7 @@ bot.command('status', ctx => {
   const s = status();
   ctx.reply(`<b>Tunnel:</b> ${s.ready ? 'up' : 'down'}\n<b>Direct IP:</b> <code>${esc(s.directIp)}</code>\n<b>Mixnet exit IP:</b> <code>${esc(s.mixnetIp)}</code>\n<b>Flows routed:</b> ${s.flows}\n<b>Direct connections refused:</b> ${s.blocked}`, html);
 });
-bot.command('report', ctx => ctx.reply(`<pre>${esc(report())}</pre>`, html));
+bot.command('report', ctx => ctx.reply(reportHtml(esc), html));
 bot.command('wallet', async ctx => {
   const account = agentWallet();
   if (!account) return ctx.reply('Agent wallet not configured. Set AGENT_PRIVATE_KEY.');
