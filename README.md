@@ -42,3 +42,7 @@ MIT
 ## Routing report
 
 Full four-part report with live numbers: [ROUTING_REPORT.md](ROUTING_REPORT.md). Website: https://nialthony.github.io/nulltrace/
+
+## On-chain identity
+
+NULLTRACE is ERC-8004 agent **#3536** in the BSC testnet identity registry (`0x8004A818BFB912233c491871b3d84c89A494BD9e`), registered with a transaction broadcast through the Nym mixnet: https://testnet.bscscan.com/tx/0x40bcc754f667ff57236d39a9d34cc2f81f8cb7488d94f3d6be1dd3b46327801c

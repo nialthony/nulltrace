@@ -19,7 +19,7 @@ const telegramFetch = (url, init = {}) => {
 const bot = new Bot(token, { client: { fetch: telegramFetch } });
 
 bot.command('start', ctx => ctx.reply(
-  '<b>NULLTRACE</b>. Your agent. No trace.\n\n' +
+  '<b>NULLTRACE</b>. Your agent. No trace.\nVerified on BNB Chain: ERC-8004 agent #3536 (BSC testnet)\n\n' +
   '/balance <code>&lt;address&gt;</code> — BNB balance via mixnet\n' +
   '/price — BNB price via mixnet\n' +
   '/block — latest BSC block via mixnet\n' +
